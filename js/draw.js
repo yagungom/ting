@@ -22,10 +22,27 @@ function sprite(key, fn) {
   }
   return cv;
 }
+// 큰 그림을 아주 작게 그리면 가장자리가 깨져 보임 → 반씩 줄여 둔 그림에서 알맞은 것을 골라 씀
+const dpr = (g) => { const m = g.getTransform(); return Math.hypot(m.a, m.b); };
+const minis = new WeakMap();
+function mini(art, w) {
+  let list = minis.get(art);
+  if (!list) {
+    list = [art];
+    for (let a = art; Math.max(a.width, a.height) > 48;) {
+      const c = document.createElement('canvas'); c.width = Math.ceil(a.width / 2); c.height = Math.ceil(a.height / 2);
+      const q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(a, 0, 0, c.width, c.height);
+      list.push(c); a = c;
+    }
+    minis.set(art, list);
+  }
+  let i = 0; while (i < list.length - 1 && list[i + 1].width >= w) i++;
+  return list[i];
+}
 // r = 코드 그림의 반지름 100 이 화면에서 몇 px 인지
 function put(g, art, key, fn, x, y, r, { rot = 0, sx = 1, sy = 1, fit = 2.1 } = {}) {
   g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.scale(sx, sy);
-  if (art) { const k = (r * fit) / Math.max(art.width, art.height); g.drawImage(art, -art.width * k / 2, -art.height * k / 2, art.width * k, art.height * k); }
+  if (art) { const k = (r * fit) / Math.max(art.width, art.height); g.drawImage(mini(art, art.width * k * dpr(g)), -art.width * k / 2, -art.height * k / 2, art.width * k, art.height * k); }
   else g.drawImage(sprite(key, fn), -r * 1.28, -r * 1.28, r * 2.56, r * 2.56);
   g.restore();
 }
@@ -87,6 +104,8 @@ function outline(g, i) {
   else { const R = (k) => (i >= 3 ? 92 : 88 + [8, -5, 10, 0, -8, 7][k % 6]); for (let k = 0; k < 12; k++) { const a = k / 12 * TAU, b = a + TAU / 24, q2 = (i === 4 ? 104 : R(k) + 5) * 1.02, e = a + TAU / 12; if (!k) g.moveTo(R(0), 0); g.quadraticCurveTo(Math.cos(b) * q2, Math.sin(b) * q2, Math.cos(e) * R(k + 1), Math.sin(e) * R(k + 1)); } }
   g.closePath(); g.stroke();
 }
+// 별똥별 뒤의 밝은 테: 하늘색·풀색 우주에서도, 배경의 별과 섞여도 눈에 띄게
+export function halo(g, x, y, r) { circle(g, x, y, r * 1.19); fill(g, '#fffbe6'); }
 export function meteor(g, i, x, y, r, { rot = 0, big = false, sx = 1, sy = 1 } = {}) {
   put(g, (big ? ART.bigs : ART.meteors)?.[i], `m${i}${big}`, (c) => rock(c, i, big), x, y, r, { rot, sx, sy });
 }
@@ -118,7 +137,7 @@ function rocket(g, mood) {
 }
 export function flame(g, x, y, r, t, power = 1) {
   const a = ART.ship?.[4]; const l = r * (0.7 + Math.sin(t * 34) * 0.12) * power;
-  if (a) { g.drawImage(a, x - r * 0.35, y, r * 0.7, l * 1.4); return; }
+  if (a) { g.drawImage(mini(a, r * 0.7 * dpr(g)), x - r * 0.35, y, r * 0.7, l * 1.4); return; }
   for (const [c, w, k] of [['#ff6a2b', 0.32, 1], ['#ffd23f', 0.2, 0.68], ['#fff8d8', 0.1, 0.4]]) { g.fillStyle = c; g.beginPath(); g.moveTo(x - r * w, y); g.quadraticCurveTo(x - r * w * 1.2, y + l * k * 0.6, x, y + l * k * 1.5); g.quadraticCurveTo(x + r * w * 1.2, y + l * k * 0.6, x + r * w, y); g.fill(); }
 }
 export function ship(g, x, y, r, { mood = 'calm', rot = 0, fire = 1, t = 0, landed = false } = {}) {

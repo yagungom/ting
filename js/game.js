@@ -539,6 +539,7 @@ export class Game {
     if (m.wait > 0) return;
     const q = this._at(m), r = this._mr(m.p);
     D.trail(g, m.look, q.x, q.y, r, q.ux, q.uy, r * (m.fast ? 5.2 : 3.4), this.t);
+    D.halo(g, q.x, q.y, r);
     D.meteor(g, m.look, q.x, q.y, r, { rot: Math.sin(m.rot) * 0.35 });
     if (this.n === 2) { g.strokeStyle = m.p.c; g.lineWidth = r * 0.14; g.beginPath(); g.arc(q.x, q.y, r * 1.2, 0, 6.283); g.stroke(); }
   }
@@ -604,6 +605,7 @@ export class Game {
       for (let i = 0; i < 6; i++) { const q = this._track(0, i + 1); D.planet(g, i, q.x, q.y, u * (i === this.leg ? 2.5 + Math.sin(this.t * 5) * 0.12 : 1.9)); }
       const pop = clamp(1 - (this.t - (this.gulp || -9)) / 0.25, 0, 1);
       D.ship(g, here.x, a.y - u * 0.3, u * (2.3 + pop * 0.7), { rot: Math.PI / 2, mood: 'happy', t: this.t, fire: 0.8 });
+      if (Number.isFinite(this.hearts)) { g.strokeStyle = INK; g.lineWidth = u * 4.4; g.beginPath(); g.moveTo(u * 3.4, u * 4.4); g.lineTo(u * 17.4, u * 4.4); g.stroke(); }
       if (Number.isFinite(this.hearts)) for (let i = 0; i < RULES.hearts; i++) D.heart(g, u * (3.4 + i * 3.5), u * 4.4, u * 1.65, i < this.hearts);
       else if (!portrait) text(g, '쉬운 모드', u * 8, u * 4.4, u * 2.4, '#fff');
       const by = portrait ? u * 4.6 : u * 9.4, bx = portrait ? W * 0.5 : u * 3.6;
