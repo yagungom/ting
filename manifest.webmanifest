@@ -1,0 +1,16 @@
+{
+  "name": "팅! 우주 방패",
+  "short_name": "팅 우주 방패",
+  "description": "사방에서 날아오는 별똥별을 팔로 팅! 막으며 여섯 별을 여행해요",
+  "lang": "ko",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#173f9c",
+  "theme_color": "#173f9c",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

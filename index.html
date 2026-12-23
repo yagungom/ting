@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#173f9c">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="팅 우주 방패">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="사방에서 날아오는 별똥별을 팔로 팅! 튕겨 내고, 큰 별똥별은 두 팔 X자로 쾅! 막은 별똥별이 연료가 되어 여섯 별을 여행해요. TV·노트북 카메라 또는 폰으로 하는 아이 놀이">
+  <title>팅! 우주 방패</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/fx.css">
+  <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/fx.js"></script>
+  <!-- 방문 통계 (Vercel Web Analytics: 쿠키 없음, 같은 도메인에서만 불러옴) -->
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body data-screen="title">
+  <div id="stage">
+    <canvas id="game" aria-label="게임 화면"></canvas>
+    <div id="ui">
+      <!-- 첫 화면 -->
+      <section id="scr-title" class="screen passthrough">
+        <div class="title-corner">
+          <button type="button" class="btn btn-sm" data-portal aria-label="게임 목록" title="게임 목록">🏠</button>
+          <button type="button" class="btn btn-sm" id="btn-help">하는 법</button>
+          <button type="button" class="btn btn-sm" id="btn-settings">설정</button>
+          <button type="button" class="btn btn-sm" data-fs aria-label="전체화면">⛶</button>
+        </div>
+        <div class="title-main">
+          <h1 class="logo" aria-label="팅! 우주 방패">
+            <span class="ting"><span class="ch c1">팅</span><span class="ch c2">!</span></span>
+            <span class="sub">우주 방패</span>
+          </h1>
+          <p class="tagline" data-rotate="사방에서 오는 별똥별을 *팅!*|큰 별똥별은 두 팔 X자로 *쾅!*|막은 별똥별은 *우주선 연료!*">사방에서 오는 별똥별을 <b>팅!</b></p>
+          <div class="pick">
+            <button type="button" class="btn btn-mode btn-cam" id="btn-cam"><span class="m-big">카메라로</span><span class="m-small">TV·노트북 앞에서 팔로 막아요</span></button>
+            <button type="button" class="btn btn-mode" id="btn-phone"><span class="m-big">폰으로</span><span class="m-small">날아오는 쪽을 톡 눌러요</span></button>
+          </div>
+          <p class="best" id="best-line"></p>
+        </div>
+      </section>
+
+      <!-- 몇 명·난이도 -->
+      <section id="scr-setup" class="screen dim">
+        <div class="card">
+          <h2 id="setup-title">누가 우주로 가요?</h2>
+          <div class="seg" id="count-row" role="radiogroup" aria-label="사람 수">
+            <button type="button" class="seg-btn" data-n="1" role="radio"><b>혼자</b><small id="one-note"></small></button>
+            <button type="button" class="seg-btn" data-n="2" role="radio"><b>둘이</b><small id="two-note"></small></button>
+          </div>
+          <div class="seg" id="easy-row" role="radiogroup" aria-label="난이도">
+            <button type="button" class="seg-btn" data-easy="0" role="radio"><b>일반</b><small>하트 다섯 개, 점점 빨라져요</small></button>
+            <button type="button" class="seg-btn" data-easy="1" role="radio"><b>쉬운 모드</b><small>느리고 방패가 커요, 끝까지 가요</small></button>
+          </div>
+          <div class="row">
+            <button type="button" class="btn" data-back>뒤로</button>
+            <button type="button" class="btn btn-primary btn-big" id="btn-go">출발!</button>
+          </div>
+          <p class="privacy" id="privacy">카메라 화면은 이 기기 안에서만 쓰고, 어디에도 저장하거나 보내지 않아요</p>
+        </div>
+      </section>
+
+      <!-- 카메라 준비 -->
+      <section id="scr-lobby" class="screen passthrough">
+        <div class="lobby-top">
+          <p class="lobby-msg" id="lobby-msg"></p>
+          <p class="lobby-sub"><b>두 팔을 X자로</b> 모으면 출발!</p>
+        </div>
+        <div class="lobby-btns">
+          <button type="button" class="btn" id="btn-lobby-back">뒤로</button>
+          <button type="button" class="btn" id="btn-flip">카메라 바꾸기</button>
+          <button type="button" class="btn btn-primary" id="btn-lobby-go">출발!</button>
+        </div>
+      </section>
+
+      <section id="scr-play" class="screen passthrough">
+        <div class="title-corner"><button type="button" class="btn btn-round" id="btn-pause" aria-label="잠깐 멈춤">II</button></div>
+      </section>
+
+      <section id="scr-pause" class="screen dim">
+        <div class="card">
+          <h2>잠깐 쉬어요</h2>
+          <p class="muted">별똥별도 그 자리에서 기다려요</p>
+          <div class="col">
+            <button type="button" class="btn btn-primary btn-big" id="btn-resume">계속하기</button>
+            <button type="button" class="btn" id="btn-finish">그만하고 결과 보기</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 결과 -->
+      <section id="scr-result" class="screen dim">
+        <div class="card result-card">
+          <p class="r-label" id="r-label"></p>
+          <p class="r-big"><span id="r-blocks" data-countup>0</span><span class="r-unit">개 막았어요</span></p>
+          <p class="r-msg" id="r-msg"></p>
+          <div class="r-stats">
+            <div><span class="k">번개 방패</span><span class="v" id="r-perfect"></span></div>
+            <div><span class="k">이어서 막기</span><span class="v" id="r-combo"></span></div>
+            <div><span class="k" id="r-k3">지금까지 최고</span><span class="v" id="r-best"></span></div>
+          </div>
+          <div class="row">
+            <button type="button" class="btn btn-primary btn-big" id="btn-continue">이 별부터 다시</button>
+            <button type="button" class="btn btn-primary btn-big" id="btn-again">처음부터 한 번 더!</button>
+          </div>
+          <div class="row">
+            <button type="button" class="btn" id="btn-home">처음으로</button>
+            <button type="button" class="btn" data-portal>🏠 게임 목록</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 하는 법 -->
+      <section id="scr-help" class="screen dim">
+        <div class="card">
+          <h2>이렇게 놀아요</h2>
+          <ol class="help">
+            <li><b>별똥별이 오는 쪽에 방패!</b> 카메라는 그쪽으로 팔을 쭉, 폰은 그쪽을 톡. 화면이 거울이라 빛나는 쪽으로 뻗으면 돼요.</li>
+            <li><b>큰 별똥별은 두 팔 X자.</b> 가슴 앞에 X를 만들고 버티면 쾅! 폰은 두 손가락으로 꾹 눌러요. 한 손가락이면 다다다 눌러도 돼요.</li>
+            <li><b>막으면 연료!</b> 연료가 차면 다음 별에 도착해요. 달나라부터 고리 별까지 여섯 곳이에요.</li>
+            <li><b>번개 방패.</b> 닿기 바로 전에 딱 맞춰 막으면 연료를 두 배로 받아요.</li>
+            <li><b>둘이 하면</b> 왼쪽 사람은 왼쪽, 오른쪽 사람은 오른쪽을 막아요. 팔이 안 닿게 한 걸음 떨어져서 해요. 뛰지 않아도 돼요.</li>
+          </ol>
+          <button type="button" class="btn btn-primary btn-big" data-close>알겠어요</button>
+        </div>
+      </section>
+
+      <!-- 설정 -->
+      <section id="scr-settings" class="screen dim">
+        <div class="card">
+          <h2>설정</h2>
+          <label class="tog"><input type="checkbox" id="set-space"><span>우주 속으로 들어가기 (방 배경 지우기)</span></label>
+          <label class="tog"><input type="checkbox" id="set-sound"><span>효과음</span></label>
+          <label class="tog"><input type="checkbox" id="set-music"><span>놀이 박자</span></label>
+          <label class="tog"><input type="checkbox" id="set-voice"><span>말소리</span></label>
+          <p class="muted">늦게 막아도 봐주기 (TV로 비춰서 화면이 늦으면 크게)</p>
+          <div class="seg" id="timing-row" role="radiogroup" aria-label="타이밍 보정">
+            <button type="button" class="seg-btn" data-v="small" role="radio">작게</button>
+            <button type="button" class="seg-btn" data-v="mid" role="radio">보통</button>
+            <button type="button" class="seg-btn" data-v="big" role="radio">크게</button>
+          </div>
+          <button type="button" class="btn btn-primary btn-big" data-close>닫기</button>
+          <p class="privacy">목소리: MeloTTS · 글꼴: Pretendard · 몸 인식: Google MediaPipe</p>
+        </div>
+      </section>
+
+      <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    </div>
+  </div>
+</body>
+</html>
