@@ -19,7 +19,7 @@
 | `js/game.js` | 규칙·판정(방패 방향, X자)·화면 |
 | `js/draw.js` | 코드 그림. GPT 그림이 있으면 그걸 씀(`js/sprites.js`) |
 | `js/camera.js`, `js/pose-*.js` | 몸 인식(MediaPipe pose lite, Web Worker) + 방 배경 지우기 |
-| `js/audio.js`, `js/voice.js` | 효과음·박자(Web Audio), 목소리(`assets/voice`, MeloTTS 한국어, 없으면 기기 음성) |
+| `js/audio.js`, `js/voice.js` | 효과음·박자(Web Audio), 목소리(`assets/voice`, 타입캐스트 AI 음성, 없으면 기기 음성) |
 
 - 카메라 영상은 기기 안에서만 쓰고 저장·전송하지 않아요. 최고 기록만 이 기기(localStorage)에 남아요.
 - 기기가 느리면(인식이 초당 9번 아래) 배경 지우기를 스스로 꺼요.
@@ -29,4 +29,4 @@
 ## 라이선스 메모
 
 - `vendor/mediapipe`, `models/` — Google MediaPipe (Apache-2.0, 같은 폴더 `LICENSE.txt`)
-- `fonts/` — Pretendard (SIL OFL 1.1), `assets/voice` — MeloTTS(MIT)로 만듦
+- `fonts/` — Pretendard (SIL OFL 1.1), `assets/voice` — 타입캐스트 AI 음성

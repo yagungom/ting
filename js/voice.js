@@ -12,7 +12,7 @@ function pick() {
 if (synth) { pick(); synth.addEventListener?.('voiceschanged', pick); }
 fetch('assets/voice/index.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) have = new Set(j.files); }).catch(() => {});
 
-const url = (id) => `assets/voice/${id}.mp3`;
+const url = (id) => `assets/voice/${id}.mp3?v=2`; // v: 녹음을 새로 바꾸면 숫자를 올리기 (브라우저가 옛 소리를 최대 일주일 기억하므로)
 export const voice = {
   on: (() => { try { return localStorage.getItem('ting.voice') !== '0'; } catch { return true; } })(),
   last: -1e9,
