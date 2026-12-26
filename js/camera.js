@@ -1,5 +1,7 @@
-// 카메라 + 몸 인식. 사람마다 관절 33개(0~1 비율)와 사람 모양(배경 지우기용)을 넘겨줌
+// 카메라 + 몸 인식. 사람마다 관절 33개(0~1 비율)와 방을 지우고 오려 낸 사람 그림(cutout)을 넘겨줌
 // 개인정보: 카메라 영상은 이 기기의 메모리 안에서만 처리되고, 저장·전송되지 않습니다.
+import { Cutout } from './cutout.js';
+
 const abs = (p) => new URL(p, document.baseURI).href;
 const CFG = {
   bundleUrl: abs('vendor/mediapipe/vision_bundle.mjs'),
@@ -7,7 +9,8 @@ const CFG = {
   model: abs('models/pose_landmarker_lite.task'),
   maxPeople: 3,
 };
-const FW = 640; // 인식에 보내는 그림 폭
+const FW = 640;  // 인식에 보내는 그림의 긴 쪽
+const SHOW = 960; // 화면에 보여 줄 사람 그림의 긴 쪽
 const saved = (k) => { try { return localStorage.getItem(`ting.${k}`); } catch { return null; } };
 
 export class Camera {
@@ -18,19 +21,11 @@ export class Camera {
     this.people = []; this.peopleAt = 0; this.fps = 0;
     this.on = false; this.ready = false;
     this.facing = saved('facing') || 'user';
-    this.wantMask = saved('space') !== '0'; // 설정: 우주 속으로 들어가기 (방 배경 지우기)
-    this.slow = false;                      // 기기가 느려서 배경 지우기를 끈 경우
+    this.cutout = new Cutout();
     this.fake = +new URLSearchParams(location.search).get('fake') || 0; // 시험용: 가짜 사람 수
-    this.maskCv = document.createElement('canvas'); this.maskCx = this.maskCv.getContext('2d');
-    this.cut = document.createElement('canvas'); this.cutCx = this.cut.getContext('2d');
-    this.edge = document.createElement('canvas'); this.edgeCx = this.edge.getContext('2d');
-    this.maskAt = -1e9;
   }
 
   get aspect() { return this.fake ? 16 / 9 : (this.video.videoWidth / this.video.videoHeight) || 16 / 9; }
-  get maskOn() { return this.wantMask && !this.slow; }
-
-  setSpace(on) { this.wantMask = on; this.slow = false; this._slowMs = 0; this.worker?.postMessage({ type: 'mask', on }); }
 
   async start() {
     if (this.on) return;
@@ -65,49 +60,17 @@ export class Camera {
         else if (m.type === 'result') this._result(m);
       };
       this.worker.onerror = (e) => reject(e);
-      this.worker.postMessage({ type: 'init', cfg: { ...CFG, mask: this.maskOn } });
+      this.worker.postMessage({ type: 'init', cfg: CFG });
     });
   }
 
   _result(m) {
     this.busy = false;
-    if (!this.on) return; // 끈 뒤에 늦게 온 결과
+    if (!this.on) { m.mask?.close(); return; } // 끈 뒤에 늦게 온 결과
     const now = performance.now(), gap = now - this.peopleAt;
-    if (this.peopleAt && gap < 2000) {
-      this.fps = this.fps ? this.fps * 0.9 + (1000 / Math.max(1, gap)) * 0.1 : 1000 / gap;
-      // 너무 느리면(초당 9번 아래로 5초) 배경 지우기를 꺼서 방패 반응을 먼저 챙김
-      this._slowMs = this.maskOn && this.fps < 9 ? (this._slowMs || 0) + gap : 0;
-      if (this._slowMs > 5000) { this.slow = true; this.worker.postMessage({ type: 'mask', on: false }); }
-    }
+    if (this.peopleAt && gap < 2000) this.fps = this.fps ? this.fps * 0.9 + (1000 / Math.max(1, gap)) * 0.1 : 1000 / gap;
     this.people = m.people; this.peopleAt = now;
-    if (m.mask) this._setMask(m.mask, now);
-  }
-
-  _setMask({ w, h, a }, now) {
-    if (this.maskCv.width !== w || this.maskCv.height !== h) {
-      this.maskCv.width = w; this.maskCv.height = h; this.maskIm = this.maskCx.createImageData(w, h);
-      this.maskIm.data.fill(255);
-    }
-    const d = this.maskIm.data;
-    for (let i = 0, j = 3; i < a.length; i++, j += 4) d[j] = a[i];
-    this.maskCx.putImageData(this.maskIm, 0, 0);
-    this.maskAt = now;
-  }
-
-  // 사람만 오린 그림(cut)과 하얀 스티커 테두리(edge). 배경 지우기를 못 쓰면 null
-  cutout() {
-    const v = this.video;
-    if (!this.maskOn || performance.now() - this.maskAt > 700 || !v.videoWidth) return null;
-    const w = Math.min(960, v.videoWidth), h = Math.round(w / this.aspect), mw = this.maskCv.width, mh = this.maskCv.height;
-    if (this.cut.width !== w || this.cut.height !== h) { this.cut.width = w; this.cut.height = h; }
-    if (this.edge.width !== mw || this.edge.height !== mh) { this.edge.width = mw; this.edge.height = mh; }
-    const c = this.cutCx;
-    c.globalCompositeOperation = 'copy'; c.drawImage(v, 0, 0, w, h);
-    c.globalCompositeOperation = 'destination-in'; c.drawImage(this.maskCv, 0, 0, w, h);
-    const e = this.edgeCx;
-    e.clearRect(0, 0, mw, mh);
-    for (let i = 0; i < 8; i++) e.drawImage(this.maskCv, Math.cos(i * Math.PI / 4) * 2.2, Math.sin(i * Math.PI / 4) * 2.2);
-    return { cut: this.cut, edge: this.edge };
+    this.cutout.apply(m.mask);
   }
 
   async _loop() {
@@ -116,7 +79,9 @@ export class Camera {
     if (!this.busy && this.worker && v.readyState >= 2 && v.videoWidth) {
       this.busy = true;
       try {
-        const bitmap = await createImageBitmap(v, { resizeWidth: FW, resizeHeight: Math.round(FW / this.aspect), resizeQuality: 'low' });
+        const vw = v.videoWidth, vh = v.videoHeight, long = Math.max(vw, vh), k = Math.min(1, SHOW / long), q = Math.min(1, FW / long);
+        const frame = this.cutout.hold(Math.round(vw * k), Math.round(vh * k), (c, w, h) => c.drawImage(v, 0, 0, w, h));
+        const bitmap = await createImageBitmap(frame, { resizeWidth: Math.round(vw * q), resizeHeight: Math.round(vh * q), resizeQuality: 'low' });
         this.worker.postMessage({ type: 'frame', bitmap }, [bitmap]);
       } catch { this.busy = false; }
     }
@@ -124,10 +89,10 @@ export class Camera {
   }
 
   stop() {
-    this.on = false; this.ready = false; this.busy = false;
+    this.on = false; this.ready = false;
     this.stream?.getTracks().forEach((t) => t.stop()); this.stream = null;
     this.video.srcObject = null;
-    this.people = []; this.maskAt = -1e9; this.peopleAt = 0;
+    this.people = []; this.cutout.clear(); this.peopleAt = 0;
   }
 
   async flip() {

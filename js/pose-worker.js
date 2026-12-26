@@ -11,12 +11,14 @@ self.onmessage = async (e) => {
     } catch (err) {
       self.postMessage({ type: 'error', message: String(err?.message || err) });
     }
-  } else if (m.type === 'mask') {
-    await engine?.setMask(m.on);
   } else if (m.type === 'frame' && engine) {
-    let r = { people: [], mask: null };
-    try { r = engine.detect(m.bitmap); } catch { /* 한 프레임 실패는 넘어감 */ }
-    m.bitmap.close();
-    self.postMessage({ type: 'result', ...r }, [...r.people.map((a) => a.buffer), ...(r.mask ? [r.mask.a.buffer] : [])]);
+    let people = [], mask = null;
+    try {
+      const r = engine.detect(m.bitmap);
+      people = r.people;
+      if (r.mask) mask = await createImageBitmap(r.mask);
+    } catch { /* 한 프레임 실패는 넘어감 */ }
+    try { m.bitmap.close(); } catch { /* noop */ }
+    self.postMessage({ type: 'result', people, mask, t: m.t }, [...people.map((a) => a.buffer), ...(mask ? [mask] : [])]);
   }
 };
