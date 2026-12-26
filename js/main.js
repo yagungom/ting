@@ -17,7 +17,6 @@ const store = {
 const camera = new Camera({ onStatus: setLobby });
 const game = new Game($('#game'), { camera, onEvent });
 if (/[?&](fake|debug)/.test(location.search)) window.__g = game; // 시험용
-game.space = camera.wantMask;
 game.timing = store.get('timing', 'mid');
 
 let screen = 'title', back = 'title', input = 'camera', last = null, wake = null;
@@ -120,11 +119,10 @@ $('#btn-home').addEventListener('click', toTitle);
 
 // ───────── 설정 ─────────
 function renderSettings() {
-  $('#set-space').checked = game.space; $('#set-sound').checked = sound.on; $('#set-music').checked = sound.music; $('#set-voice').checked = voice.on;
+  $('#set-sound').checked = sound.on; $('#set-music').checked = sound.music; $('#set-voice').checked = voice.on;
   radio('#timing-row', 'v', game.timing);
 }
 const flag = (k, v) => { try { localStorage.setItem(`ting.${k}`, v ? '1' : '0'); } catch { /* noop */ } };
-$('#set-space').addEventListener('change', (e) => { game.space = e.target.checked; camera.setSpace(game.space); flag('space', game.space); });
 $('#set-sound').addEventListener('change', (e) => { sound.on = e.target.checked; flag('sound', sound.on); });
 $('#set-music').addEventListener('change', (e) => { sound.music = e.target.checked; flag('music', sound.music); });
 $('#set-voice').addEventListener('change', (e) => { voice.on = e.target.checked; flag('voice', voice.on); if (!voice.on) voice.stop(); });

@@ -18,7 +18,7 @@ export class Game {
   constructor(canvas, { camera, onEvent }) {
     this.cv = canvas; this.g = canvas.getContext('2d');
     this.camera = camera; this.onEvent = onEvent;
-    this.timing = 'mid'; this.space = true;
+    this.timing = 'mid';
     this.state = 'idle'; this.input = 'touch'; this.easy = false; this.n = 1;
     this.t = 0; this.leg = 0; this.speed = 1;
     this.players = []; this.mets = []; this.big = null; this.pointers = new Map(); this.tapLog = [];
@@ -472,10 +472,9 @@ export class Game {
     if (this.shake > 0 && !this.paused) g.translate(rand(-1, 1) * this.shake * u * 2.4, rand(-1, 1) * this.shake * u * 1.8);
     const cam = this.input === 'camera' && this.camera.ready, onLand = this.state === 'arrive' || this.state === 'finale' || (this.state === 'done' && this._won);
     this._won = onLand;
-    const cut = cam && this.space && !this.camera.fake ? this.camera.cutout() : null;
     if (onLand) D.land(g, W, H, this.leg, this.t); else D.space(g, W, H, this.leg, this.t, this.speed);
     if (onLand) this._drawLand(g);
-    if (cam) this._drawMe(g, cut, onLand);
+    if (cam) this._drawMe(g);
     const live = ['play', 'lobby', 'count', 'over'].includes(this.state);
     if (this.input === 'touch' && live) this._drawShip(g);
     if (this.state === 'attract') this._drawAttract(g);
@@ -489,15 +488,11 @@ export class Game {
     if (this.flash > 0) { g.fillStyle = `rgba(255,255,255,${this.flash * 1.5})`; g.fillRect(0, 0, W, H); }
   }
 
-  _drawMe(g, cut, onLand) {
-    const { W, H } = this, v = this.camera.video, vr = this._videoRect();
+  // 내 모습: 방은 지우고 사람만 오려서 거울처럼 우주 앞에 띄움
+  _drawMe(g) {
     if (this.camera.fake) { this._drawFake(g); return; }
-    if (!v.videoWidth) return;
-    g.save(); g.translate(W, 0); g.scale(-1, 1);
-    const x = W - vr.x - vr.w;
-    if (cut) { g.drawImage(cut.edge, x, vr.y, vr.w, vr.h); g.drawImage(cut.cut, x, vr.y, vr.w, vr.h); } else { g.globalAlpha = onLand ? 0.55 : 0.8; g.drawImage(v, x, vr.y, vr.w, vr.h); }
-    g.restore();
-    if (!cut) { g.fillStyle = 'rgba(20,90,190,.2)'; g.fillRect(0, 0, W, H); }
+    const vr = this._videoRect();
+    this.camera.cutout.draw(g, vr.x, vr.y, vr.w, vr.h, true);
   }
 
   _drawShip(g) {
@@ -629,6 +624,7 @@ export class Game {
   _drawLobby(g) {
     const { W, H, u } = this;
     if (this.xHold > 0.04) { const x = W / 2, y = H * 0.42, r = u * 8; g.lineCap = 'round'; for (const [c, w] of [[INK, 2.6], ['#fff', 1.9]]) { g.strokeStyle = c; g.lineWidth = u * w; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.stroke(); } g.strokeStyle = '#ffc928'; g.beginPath(); g.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + this.xHold / 0.9 * 6.283); g.stroke(); text(g, '출발!', x, y, u * 4.6, '#ffe04a'); }
+    if (this.camera.ready && this.away > 1 && !this._present().length) text(g, '화면 안으로 들어와 줘!', W / 2, H * 0.5, u * 6, '#ffe04a');
     if (this.toast) text(g, this.toast.s, W / 2, H * 0.3, u * 3.8, '#ffe04a');
   }
 
