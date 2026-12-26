@@ -82,6 +82,11 @@
         </div>
       </section>
 
+      <!-- 따라 하기 (처음 한 번) -->
+      <section id="scr-learn" class="screen passthrough">
+        <div class="title-corner"><button type="button" class="btn" id="btn-skip">건너뛰기</button></div>
+      </section>
+
       <section id="scr-play" class="screen passthrough">
         <div class="title-corner"><button type="button" class="btn btn-round" id="btn-pause" aria-label="잠깐 멈춤">II</button></div>
       </section>
@@ -130,7 +135,10 @@
             <li><b>번개 방패.</b> 닿기 바로 전에 딱 맞춰 막으면 연료를 두 배로 받아요.</li>
             <li><b>둘이 하면</b> 왼쪽 사람은 왼쪽, 오른쪽 사람은 오른쪽을 막아요. 팔이 안 닿게 한 걸음 떨어져서 해요. 뛰지 않아도 돼요.</li>
           </ol>
-          <button type="button" class="btn btn-primary btn-big" data-close>알겠어요</button>
+          <div class="row">
+            <button type="button" class="btn btn-big btn-practice" id="btn-practice">따라 하기</button>
+            <button type="button" class="btn btn-primary btn-big" data-close>알겠어요</button>
+          </div>
         </div>
       </section>
 
