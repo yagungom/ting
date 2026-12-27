@@ -87,3 +87,7 @@ h2 { margin: 0; font-size: 1.6em; font-weight: 900; }
   .btn-mode { min-width: 17em; }
 }
 @media (prefers-reduced-motion: reduce) { .logo .ch { animation: none; } }
+
+/* 하는 법의 [따라 하기]: 다음 판을 연습부터 */
+.btn-practice { background: var(--yellow); box-shadow: 0 0.22em 0 #c98b00; }
+.btn-practice:active { box-shadow: 0 0.06em 0 #c98b00; }

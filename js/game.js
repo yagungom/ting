@@ -7,6 +7,7 @@ import { sfx } from './audio.js';
 import { voice } from './voice.js';
 import { PLANETS, RULES, LANES, MELODY } from './levels.js';
 import * as D from './draw.js';
+import { Learn } from './learn.js';
 const { clamp, rand, easeOut, backOut, text, INK } = D;
 
 const RAD = Math.PI / 180;
@@ -61,6 +62,7 @@ export class Game {
 
   attract() { this.setup({ input: 'touch', n: 1, easy: true }); this.state = 'attract'; this.leg = 3; this._next = 0.5; }
   lobby() { this.state = 'lobby'; this._next = 2; this.xHold = 0; this.stateT = 0; }
+  learn() { this.state = 'learn'; this.stateT = 0; this.lesson = new Learn(this); } // 따라 하기: 별똥별이 기다려 줌 (js/learn.js)
   countdown() { this.state = 'count'; this.stateT = 0; this._beep = -1; this.mets = []; }
   pause(on) { this.paused = on; }
   idle() { this.state = 'idle'; }
@@ -229,13 +231,13 @@ export class Game {
     const q = this._pos(e);
     if (this.state === 'attract') { this._attractTap(q); return; }
     if (this.state === 'arrive' || this.state === 'finale') { this._love(q.x, q.y); return; }
-    if (this.input !== 'touch' || this.state !== 'play') return;
+    if (this.input !== 'touch' || (this.state !== 'play' && this.state !== 'learn')) return;
     try { this.cv.setPointerCapture(e.pointerId); } catch { /* noop */ }
     this.pointers.set(e.pointerId, q); this.tapLog.push(this.t);
     if (this.phase === 'big') return;
     this._tapShield(e.pointerId, q, true);
   }
-  _move(e) { if (this.input === 'touch' && this.pointers.has(e.pointerId)) { const q = this._pos(e); this.pointers.set(e.pointerId, q); if (this.state === 'play' && this.phase === 'waves') this._tapShield(e.pointerId, q, false); } }
+  _move(e) { if (this.input === 'touch' && this.pointers.has(e.pointerId)) { const q = this._pos(e); this.pointers.set(e.pointerId, q); if ((this.state === 'play' || this.state === 'learn') && this.phase === 'waves') this._tapShield(e.pointerId, q, false); } }
   _tapShield(id, q, fresh) {
     const p = this.players[this.n === 2 && q.x > this.W / 2 ? 1 : 0], dx = q.x - p.x, dy = p.y - q.y;
     if (Math.hypot(dx, dy) < p.R * 0.25) return;
@@ -370,6 +372,8 @@ export class Game {
     if (this.xHold >= 0.9) { this.xHold = 0; this.onEvent('ready'); }
   }
 
+  _learn(dt) { this.lesson.step(dt); }
+
   _count() {
     const n = Math.floor(this.stateT / 0.85);
     if (n !== this._beep && n <= 3) { this._beep = n; sfx.beep(n === 3); voice.say(['c3', 'c2', 'c1', 'go'][n]); }
@@ -475,7 +479,7 @@ export class Game {
     if (onLand) D.land(g, W, H, this.leg, this.t); else D.space(g, W, H, this.leg, this.t, this.speed);
     if (onLand) this._drawLand(g);
     if (cam) this._drawMe(g);
-    const live = ['play', 'lobby', 'count', 'over'].includes(this.state);
+    const live = ['play', 'lobby', 'learn', 'count', 'over'].includes(this.state);
     if (this.input === 'touch' && live) this._drawShip(g);
     if (this.state === 'attract') this._drawAttract(g);
     for (const p of this.players) if (cam && p.head) D.helmet(g, p.head.x, p.head.y, p.head.r, this.t);
@@ -483,7 +487,8 @@ export class Game {
     if (onLand) this._drawLandText(g);
     this._drawFx(g);
     g.restore();
-    if (live && this.state !== 'lobby') this._drawHud(g);
+    if (live && this.state !== 'lobby' && this.state !== 'learn') this._drawHud(g);
+    if (this.state === 'learn') this.lesson.draw(g);
     if (this.state === 'lobby') this._drawLobby(g);
     if (this.flash > 0) { g.fillStyle = `rgba(255,255,255,${this.flash * 1.5})`; g.fillRect(0, 0, W, H); }
   }
@@ -559,7 +564,7 @@ export class Game {
     D.meteor(g, this.leg, bx, by, q.r, { rot: b.rot, big: true, sx: 1 + sq, sy: 1 - sq });
     // 하는 법 그림: X 자 팔 / 두 손가락
     const say = this.input === 'touch' ? '두 손가락 꾹!' : ps.length === 2 ? '둘이 같이 X!' : '두 팔 X!';
-    if (!ps.every((p) => p.isX)) { const s = 1 + Math.sin(this.t * 10) * 0.06, ty = Math.min(H - u * 6, y + R * (this.input === 'touch' ? 1.32 : 0.62)); g.save(); g.translate(x, ty); g.scale(s, s); text(g, say, 0, 0, u * 6, '#ffe04a'); g.restore(); if (this.input === 'touch') for (const k of [-1, 1]) this._finger(g, x + k * R * 0.95, y + R * 0.72 + Math.sin(this.t * 10) * u); }
+    if (!ps.every((p) => p.isX) && (this.state !== 'learn' || this.input === 'touch')) { const s = 1 + Math.sin(this.t * 10) * 0.06, ty = Math.min(H - u * 6, y + R * (this.input === 'touch' ? 1.32 : 0.62)); g.save(); g.translate(x, ty); g.scale(s, s); text(g, say, 0, 0, u * 6, '#ffe04a'); g.restore(); if (this.input === 'touch') for (const k of [-1, 1]) this._finger(g, x + k * R * 0.95, y + R * 0.72 + Math.sin(this.t * 10) * u); }
     if (ps.length === 2) for (const p of ps) if (p.isX && !ps.every((q) => q.isX)) text(g, '버텨요!', p.x, p.y + p.R * 0.55, u * 3.4, '#fff');
   }
   _finger(g, x, y) { const r = this.u * 2; g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(x, y, r * (1.3 + Math.sin(this.t * 10) * 0.3), 0, 6.283); g.fill(); g.fillStyle = '#fff'; g.strokeStyle = INK; g.lineWidth = r * 0.25; g.beginPath(); g.arc(x, y, r * 0.75, 0, 6.283); g.fill(); g.stroke(); }

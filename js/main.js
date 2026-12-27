@@ -20,6 +20,7 @@ if (/[?&](fake|debug)/.test(location.search)) window.__g = game; // 시험용
 game.timing = store.get('timing', 'mid');
 
 let screen = 'title', back = 'title', input = 'camera', last = null, wake = null;
+let practice = false; // 하는 법에서 [따라 하기]를 고르면 다음 판을 연습부터
 let n = store.get('n', 1), easy = store.get('easy', false);
 
 function show(name) {
@@ -40,6 +41,7 @@ function toTitle() {
 $('#btn-cam').addEventListener('click', () => openSetup('camera'));
 $('#btn-phone').addEventListener('click', () => openSetup('touch'));
 $('#btn-help').addEventListener('click', () => { back = screen; show('help'); });
+$('#btn-practice').addEventListener('click', () => { practice = true; show('title'); toast('카메라로 할지 폰으로 할지 고르면 따라 하기부터 시작해요', 4500); });
 $('#btn-settings').addEventListener('click', () => { back = screen; renderSettings(); show('settings'); });
 for (const b of $$('[data-close]')) b.addEventListener('click', () => show(back));
 for (const b of $$('[data-back]')) b.addEventListener('click', () => show('title'));
@@ -83,8 +85,21 @@ $('#btn-lobby-back').addEventListener('click', () => { camera.stop(); voice.stop
 $('#btn-lobby-go').addEventListener('click', () => { if (camera.ready) play(); });
 $('#btn-flip').addEventListener('click', () => camera.flip().catch(() => toast('카메라를 바꿀 수 없어요')));
 
+// ───────── 따라 하기 (처음 한 번: 왼쪽 → 오른쪽 → 큰 별똥별) ─────────
+// 카메라와 폰은 노는 법이 달라서 따로 기억함
+const learned = () => store.get('learned', {});
+function play() {
+  if (!practice && (game.startLeg > 0 || learned()[input])) { start(); return; }
+  practice = false; show('learn'); game.learn(); wakeOn();
+}
+function learnDone() {
+  store.set('learned', { ...learned(), [input]: true });
+  game.setup({ input, n, easy, leg: 0 }); start(); // 연습에서 막은 개수는 지우고 새로 시작
+}
+$('#btn-skip').addEventListener('click', () => { voice.stop(); learnDone(); });
+
 // ───────── 놀기 ─────────
-function play() { show('play'); game.countdown(); wakeOn(); if (input === 'touch') voice.say('tap'); }
+function start() { show('play'); game.countdown(); wakeOn(); if (input === 'touch') voice.say('tap'); }
 function pause() { if (screen !== 'play') return; voice.stop(); game.pause(true); show('pause'); }
 $('#btn-pause').addEventListener('click', pause);
 $('#btn-resume').addEventListener('click', () => { game.pause(false); show('play'); });
@@ -94,6 +109,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape') pause(); });
 
 function onEvent(type, data) {
   if (type === 'ready' && screen === 'lobby') play();
+  else if (type === 'learned' && screen === 'learn') learnDone();
   else if (type === 'over') finish(data);
 }
 

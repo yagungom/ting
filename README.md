@@ -17,6 +17,8 @@
 |---|---|
 | `js/levels.js` | 별 여섯 곳, 빠르기·연료·봐주기 숫자, 말소리 글. **난이도는 여기만** |
 | `js/game.js` | 규칙·판정(방패 방향, X자)·화면 |
+| `js/learn.js` | 처음 할 때 한 번 나오는 따라 하기(왼쪽 → 오른쪽 → 큰 별똥별). 카메라·폰을 따로 기억하고, '하는 법'에서 다시 할 수 있음 |
+| `js/guide-kid.js` | 따라 하기에서 동작을 보여 주는 어린이. 무브잼 포털(appagames)과 똑같은 파일 |
 | `js/draw.js` | 코드 그림. GPT 그림이 있으면 그걸 씀(`js/sprites.js`) |
 | `js/camera.js`, `js/pose-*.js` | 몸 인식(MediaPipe pose lite, Web Worker) + 방 배경 지우기 |
 | `js/audio.js`, `js/voice.js` | 효과음·박자(Web Audio), 목소리(`assets/voice`, 타입캐스트 AI 음성, 없으면 기기 음성) |
